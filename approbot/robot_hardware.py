@@ -1,6 +1,10 @@
 from martypy import Marty
+import socket
+import concurrent.futures
 
+MARTY_PORT = 80
 marty = None
+
 
 def connect(ip: str):
     global marty
@@ -23,3 +27,37 @@ def disconnect():
 
 def is_connected() -> bool:
     return marty is not None
+
+
+
+
+def _try_ip(ip, port, timeout):
+    try:
+        with socket.create_connection((ip, port), timeout=timeout):
+            return ip
+    except (OSError, ConnectionRefusedError):
+        return None
+
+def _get_local_subnet():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ".".join(ip.split(".")[:3])
+    except Exception:
+        return None
+
+def discover_robots(subnet=None, port=MARTY_PORT, timeout=0.3, max_workers=64):
+    if subnet is None:
+        subnet = _get_local_subnet()
+        if subnet is None:
+            return []
+    candidates = [f"{subnet}.{i}" for i in range(1, 255)]
+    found = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as ex:
+        results = ex.map(lambda ip: _try_ip(ip, port, timeout), candidates)
+    for ip in results:
+        if ip:
+            found.append(ip)
+    return found
