@@ -61,3 +61,29 @@ def discover_robots(subnet=None, port=MARTY_PORT, timeout=0.3, max_workers=64):
         if ip:
             found.append(ip)
     return found
+
+MOVE_TIME = 1000  # ms — durée de chaque mouvement
+
+def move_forward():
+    if marty:
+        marty.walk(1, step_length=40, move_time=MOVE_TIME)
+
+def move_backward():
+    if marty:
+        marty.walk(1, step_length=-40, move_time=MOVE_TIME)
+
+def move_left():
+    if marty:
+        marty.sidestep("left", move_time=MOVE_TIME)
+
+def move_right():
+    if marty:
+        marty.sidestep("right", move_time=MOVE_TIME)
+
+def turn_left():
+    if marty:
+        marty.walk(1, turn=30, move_time=MOVE_TIME)
+
+def turn_right():
+    if marty:
+        marty.walk(1, turn=-30, move_time=MOVE_TIME)
