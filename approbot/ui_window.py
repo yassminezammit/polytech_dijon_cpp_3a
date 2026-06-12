@@ -17,16 +17,35 @@ from ui_components import (
 
 
 class MoveThread(QThread):
-    def __init__(self, arms, expr):
+    def __init__(self, step_code, arms, expr):
         super().__init__()
+        self.step_code = step_code
         self.arms = arms
         self.expr = expr
 
     def run(self):
+        # 1. Déplacement
+        direction = self.step_code[-1]
+        count = int(self.step_code[:-1])
+        for _ in range(count):
+            if direction == "U":
+                hw.walk_forward()
+            elif direction == "B":
+                hw.walk_backward()
+            elif direction == "L":
+                hw.walk_left()
+            elif direction == "R":
+                hw.walk_right()
+
+        # 2. Reset bras
         for code in MOVES:
             hw.move_arm_hw(code, False)
+
+        # 3. Lever les bras demandés
         for arm_code in self.arms:
             hw.move_arm_hw(arm_code, True)
+
+        # 4. Expression
         hw.set_expression_hw(self.expr)
 
 
@@ -333,7 +352,7 @@ class AppRobotWindow(QMainWindow):
             btn.setChecked(c == expr)
         if hw.is_connected():
             self._hw_threads = [t for t in self._hw_threads if t.isRunning()]
-            thread = MoveThread(arms, expr)
+            thread = MoveThread(step_code, arms, expr)
             self._hw_threads.append(thread)
             thread.start()
         arm_str = "+".join(arms) if arms else "XNT"
