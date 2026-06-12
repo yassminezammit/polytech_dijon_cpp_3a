@@ -275,7 +275,8 @@ class AppRobotWindow(QMainWindow):
         try:
             r = requests.get(url + "/", timeout=2)
             self.server_url = url
-            self._update_status(f"Serveur OK (v{r.text.strip()}) — enregistrement...")
+            data = r.json()
+            self._update_status(f"Serveur OK (v{data.get("version", "?")}) — enregistrement...")
             self._register_robot()
         except Exception:
             self._update_status("Serveur introuvable.")
@@ -283,7 +284,7 @@ class AppRobotWindow(QMainWindow):
     def _register_robot(self):
         try:
             r = requests.post(self.server_url + "/hello", timeout=2)
-            self.robot_id = r.text.strip()
+            self.robot_id = r.json().get("rid", "").strip()
             self._update_status(f"Robot enregistre — ID : {self.robot_id}")
         except Exception as e:
             self._update_status(f"Erreur enregistrement : {e}")
@@ -316,8 +317,8 @@ class AppRobotWindow(QMainWindow):
             QMessageBox.warning(self, "Erreur", "Chargez d'abord un fichier .dance.")
             return
         try:
-            r = requests.post(self.server_url + "/start", data={"rid": self.robot_id}, timeout=2)
-            self.max_steps = int(r.text.strip())
+            r = requests.post(self.server_url + "/start", json={"rid": self.robot_id}, timeout=2)
+            self.max_steps = int(r.json().get("steps", 10))
         except Exception as e:
             self._update_status(f"Erreur /start : {e}")
             return
@@ -359,10 +360,10 @@ class AppRobotWindow(QMainWindow):
         try:
             r = requests.post(
                 self.server_url + "/step",
-                data={"rid": self.robot_id, "col": col_code, "arm": arm_str, "exp": expr},
+                json={"rid": self.robot_id, "col": col_code, "arm": arm_str, "exp": expr},
                 timeout=2
             )
-            pts = int(r.text.strip())
+            pts = int(r.json().get("points", 0))
             self.score += pts
             self.current_step += 1
             self.stat_step.set_value(f"{self.current_step} / {self.max_steps}")
@@ -385,7 +386,7 @@ class AppRobotWindow(QMainWindow):
         self.btn_start_choreo.setEnabled(True)
         try:
             r = requests.get(self.server_url + "/score", params={"rid": self.robot_id}, timeout=2)
-            final = int(r.text.strip())
+            final = int(r.json().get("points", 0))
             self.stat_score.set_value(f"{final} pts")
             self._update_status(f"Choregraphie terminee ! Score final : {final} pts")
         except Exception:
@@ -395,7 +396,7 @@ class AppRobotWindow(QMainWindow):
     def _send_bye(self):
         if self.server_url and self.robot_id:
             try:
-                requests.post(self.server_url + "/bye", data={"rid": self.robot_id}, timeout=2)
+                requests.post(self.server_url + "/bye", json={"rid": self.robot_id}, timeout=2)
                 self.robot_id = None
             except Exception:
                 pass
@@ -426,10 +427,10 @@ class AppRobotWindow(QMainWindow):
         try:
             r = requests.post(
                 self.server_url + "/step",
-                data={"rid": self.robot_id, "col": col_code, "arm": arm_str, "exp": self.selected_expr},
+                json={"rid": self.robot_id, "col": col_code, "arm": arm_str, "exp": self.selected_expr},
                 timeout=2
             )
-            pts = int(r.text.strip())
+            pts = int(r.json().get("points", 0))
             self.score += pts
             self.current_step += 1
             self.stat_step.set_value(f"{self.current_step} / {self.max_steps or '?'}")
