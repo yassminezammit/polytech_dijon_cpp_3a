@@ -111,12 +111,15 @@ def get_sensor_color() -> str:
 COLOR_REFERENCES = {
     "R": (141, 25,  27),   # Rouge
     "P": (163, 34,  48),   # Rose/Mauve
-    "Y": (54,  120, 63),   # Jaune
+    "Y": (54,  120, 63),   # Jaune arte 1 
+   
+    "Y2": (55,  120, 76),   # Jaune carte 2
     "G": (52,  46,  34),   # Vert
     "B": (37,  23,  28),   # Bleu foncé
     "C": (82,  79,  93),   # Bleu ciel
     "N": (10,  10,  10),   # Noir
 }
+ALIAS = {"Y2": "Y"}
 
 def map_hex(hex_color: str) -> str:
     """Trouve la couleur la plus proche par distance euclidienne."""
@@ -131,13 +134,20 @@ def map_hex(hex_color: str) -> str:
         best_dist = float("inf")
 
         for code, (rr, rg, rb) in COLOR_REFERENCES.items():
-            dist = ((r - rr)**2 + (g - rg)**2 + (b - rb)**2) ** 0.5
+            dist = ((r-rr)**2 + (g-rg)**2 + (b-rb)**2) ** 0.5
             if dist < best_dist:
                 best_dist = dist
                 best_color = code
 
-        print(f"Couleur détectée : {best_color} (distance={best_dist:.1f})")
+        best_color = ALIAS.get(best_color, best_color)  # <-- ici
+        print(f"Couleur detectee : {best_color} (distance={best_dist:.1f})")
         return best_color
+
+    except Exception as e:
+        print(f"[HW] map_hex erreur : {e}")
+        return "N"
+        return best_color
+    
 
     except Exception as e:
         print(f"[HW] map_hex erreur : {e}")
